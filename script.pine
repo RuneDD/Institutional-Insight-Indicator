@@ -33,9 +33,9 @@ atrMultiplier    = input.float(0.7, title="Candle Size Threshold", group=groupGe
 
 // Trend Settings
 groupTrend = "Trend & Structure"
-ema20Len     = input.int(20, title="Short-Term Trend (Bars)", group=groupTrend, tooltip="Blue line - Fast trend (20 bars, default)")
-ema50Len     = input.int(50, title="Medium-Term Trend (Bars)", group=groupTrend, tooltip="Orange line - Medium trend (50 bars, default)")
-ema200Len    = input.int(200, title="Long-Term Trend (Bars)", group=groupTrend, tooltip="Red line - Slow trend (200 bars, default)")
+ema20Len     = input.int(20, title="Short-Term Trend (Bars)", group=groupTrend, minval=2, maxval=100, tooltip="Blue line - Fast trend (2-100, default 20)")
+ema50Len     = input.int(50, title="Medium-Term Trend (Bars)", group=groupTrend, minval=5, maxval=250, tooltip="Orange line - Medium trend (5-250, default 50)")
+ema200Len    = input.int(200, title="Long-Term Trend (Bars)", group=groupTrend, minval=20, maxval=500, tooltip="Red line - Slow trend (20-500, default 200)")
 swingLength  = input.int(5, title="Swing Sensitivity", group=groupTrend, minval=2, maxval=20, tooltip="Lower = Find more swings, Higher = Find major swings only")
 
 // Zones Settings
@@ -46,18 +46,19 @@ zoneDecay       = input.int(500, title="Zone Age Limit (Bars)", group=groupZones
 
 // RSI Settings
 groupRSI = "Momentum Indicator"
-rsiLen      = input.int(14, title="Momentum Period (Bars)", group=groupRSI, tooltip="Measure momentum over 14 bars (faster response to changes)")
+rsiLen      = input.int(14, title="Momentum Period (Bars)", group=groupRSI, minval=2, maxval=100, tooltip="Measure momentum over 2-100 bars (default 14)")
 rsiOverbought = input.int(70, title="Overbought Level (High)", group=groupRSI, minval=50, maxval=95, tooltip="When above 70: Price is overheated upward (50-95, default 70)")
 rsiOversold   = input.int(30, title="Oversold Level (Low)", group=groupRSI, minval=5, maxval=50, tooltip="When below 30: Price is oversold downward (5-50, default 30)")
 
 // Fibonacci Settings
 groupFib = "Fibonacci"
-showFib = input.bool(true, title="Show Fibonacci Levels", group=groupFib)
+showFib = input.bool(false, title="Show Fibonacci Levels", group=groupFib, tooltip="Off by default to keep the price scale clear")
 
 // Alert Settings
 groupAlerts = "Alerts & Display"
 minConfidence = input.int(65, title="Signal Confidence Threshold (%)", group=groupAlerts, minval=40, maxval=95, tooltip="Only trigger alerts when confidence reaches this % (40-95, default 65)")
 showDebug     = input.bool(false, title="Show Detailed Scores on Chart", group=groupAlerts, tooltip="Display buy/sell scores and trend on each candle")
+showZones     = input.bool(true, title="Show Supply & Demand Zones", group=groupAlerts, tooltip="Show the active supply and demand areas")
 
 // ====================================================================================
 // SECTION 2: TYPE DEFINITIONS & GLOBAL VARIABLES
@@ -71,6 +72,7 @@ type ZoneData
     int touchCount
     bool isSupply
     float strength
+    box boxId
 
 // Market structure type
 type SwingPoint
@@ -239,31 +241,38 @@ f_updateZones() =>
         zone = array.get(supplyZones, supplyIdx)
         barsSinceCreation = bar_index - zone.barStart
         if barsSinceCreation > zoneDecay
+            box.delete(zone.boxId)
             array.remove(supplyZones, supplyIdx)
-    
+
     demandIdx = array.size(demandZones)
     while demandIdx > 0
         demandIdx -= 1
         zone = array.get(demandZones, demandIdx)
         barsSinceCreation = bar_index - zone.barStart
         if barsSinceCreation > zoneDecay
+            box.delete(zone.boxId)
             array.remove(demandZones, demandIdx)
     
-    // Add new zones from pivots - zones scale dynamically with recent price movement
-    if not na(pivotHigh)
-        // Dynamic zone size: Based on recent volatility (ATR) for responsive zones
+    // Add new zones from pivots. ATR keeps their height proportional to the instrument price.
+    if not na(pivotHigh) and array.size(supplyZones) < maxZones
         zoneBuffer = atrVal * 0.5  // Zone height adapts to price volatility
-        newZone = ZoneData.new(topPrice=high + zoneBuffer, bottomPrice=pivotHigh - zoneBuffer, barStart=bar_index, 
-                              touchCount=1, isSupply=true, strength=1.0)
-        if array.size(supplyZones) < maxZones
-            array.push(supplyZones, newZone)
-    
-    if not na(pivotLow)
+        zoneTop = pivotHigh + zoneBuffer
+        zoneBottom = pivotHigh - zoneBuffer
+        zoneBox = box.new(left=bar_index - swingLength, top=zoneTop, right=bar_index, bottom=zoneBottom,
+                          border_color=na, bgcolor=color.new(color.red, 85), xloc=xloc.bar_index)
+        newZone = ZoneData.new(topPrice=zoneTop, bottomPrice=zoneBottom, barStart=bar_index - swingLength,
+                               touchCount=1, isSupply=true, strength=1.0, boxId=zoneBox)
+        array.push(supplyZones, newZone)
+
+    if not na(pivotLow) and array.size(demandZones) < maxZones
         zoneBuffer = atrVal * 0.5  // Zone height adapts to price volatility
-        newZone = ZoneData.new(topPrice=pivotLow + zoneBuffer, bottomPrice=low - zoneBuffer, barStart=bar_index,
-                              touchCount=1, isSupply=false, strength=1.0)
-        if array.size(demandZones) < maxZones
-            array.push(demandZones, newZone)
+        zoneTop = pivotLow + zoneBuffer
+        zoneBottom = pivotLow - zoneBuffer
+        zoneBox = box.new(left=bar_index - swingLength, top=zoneTop, right=bar_index, bottom=zoneBottom,
+                          border_color=na, bgcolor=color.new(color.green, 85), xloc=xloc.bar_index)
+        newZone = ZoneData.new(topPrice=zoneTop, bottomPrice=zoneBottom, barStart=bar_index - swingLength,
+                               touchCount=1, isSupply=false, strength=1.0, boxId=zoneBox)
+        array.push(demandZones, newZone)
     
     // Update touch counts
     if array.size(supplyZones) > 0
@@ -441,26 +450,21 @@ plot(showFib and not na(fib382) ? fib382 : na, title="Fib 38.2%", color=color.ne
 plot(showFib and not na(fib500) ? fib500 : na, title="Fib 50%", color=color.new(color.gray, 40), linewidth=1)
 plot(showFib and not na(fib618) ? fib618 : na, title="Fib 61.8%", color=color.new(color.purple, 40), linewidth=1)
 
-// 12.3 Supply & Demand Zones Visualization (Dynamic - scales with price movement)
+// 12.3 Supply & Demand Zones Visualization
+// Update existing boxes instead of creating one per bar. This keeps the chart and price scale responsive.
 if array.size(supplyZones) > 0
     for i = 0 to (array.size(supplyZones) - 1)
         zone = array.get(supplyZones, i)
-        // Update zone boundaries dynamically to follow recent price action
-        zone.topPrice := math.max(zone.topPrice, high)
-        zone.bottomPrice := math.max(zone.bottomPrice, high - (atrVal * 1.5))
         bgColor = zone.touchCount >= zoneMinTouches ? color.new(color.red, 70) : color.new(color.red, 85)
-        box.new(left=zone.barStart, top=zone.topPrice, right=bar_index, bottom=zone.bottomPrice, 
-                border_color=na, bgcolor=bgColor, xloc=xloc.bar_index)
+        box.set_right(zone.boxId, bar_index)
+        box.set_bgcolor(zone.boxId, showZones ? bgColor : na)
 
 if array.size(demandZones) > 0
     for i = 0 to (array.size(demandZones) - 1)
         zone = array.get(demandZones, i)
-        // Update zone boundaries dynamically to follow recent price action
-        zone.bottomPrice := math.min(zone.bottomPrice, low)
-        zone.topPrice := math.min(zone.topPrice, low + (atrVal * 1.5))
         bgColor = zone.touchCount >= zoneMinTouches ? color.new(color.green, 70) : color.new(color.green, 85)
-        box.new(left=zone.barStart, top=zone.topPrice, right=bar_index, bottom=zone.bottomPrice,
-                border_color=na, bgcolor=bgColor, xloc=xloc.bar_index)
+        box.set_right(zone.boxId, bar_index)
+        box.set_bgcolor(zone.boxId, showZones ? bgColor : na)
 
 // 12.4 Candle Coloring
 candleColor = color(na)
@@ -485,16 +489,16 @@ if bosDown
 bgcolor(isHighVolume ? color.new(color.blue, 90) : na)
 
 // 12.7 Dashboard Labels
-trendText = isBullTrend ? "📈 UP" : isBearTrend ? "📉 DOWN" : "➡️ FLAT"
+trendText = isBullTrend ? "UP" : isBearTrend ? "DOWN" : "FLAT"
 structureText = ""
 if bosUp
-    structureText += "BRK↑ "
+    structureText += "BRK UP "
 if bosDown
-    structureText += "BRK↓ "
+    structureText += "BRK DOWN "
 if chochUp
-    structureText += "CHG↑ "
+    structureText += "CHG UP "
 if chochDown
-    structureText += "CHG↓ "
+    structureText += "CHG DOWN "
 
 if showDebug
     var label dashLabel = na
@@ -508,12 +512,12 @@ if showDebug
 
 if isBuySignal
     confidencePercent = str.tostring(math.min(100, buyScore))
-    alertMessage = "🟢 BUY SIGNAL | Confidence: " + confidencePercent + "% | Trend: " + trendText + " | Vol: " + str.tostring(math.round(relativeVolume, 2)) + "x"
+    alertMessage = "BUY SIGNAL | Confidence: " + confidencePercent + "% | Trend: " + trendText + " | Vol: " + str.tostring(math.round(relativeVolume, 2)) + "x"
     alert(alertMessage, alert.freq_once_per_bar_close)
 
 if isSellSignal
     confidencePercent = str.tostring(math.min(100, sellScore))
-    alertMessage = "🔴 SELL SIGNAL | Confidence: " + confidencePercent + "% | Trend: " + trendText + " | Vol: " + str.tostring(math.round(relativeVolume, 2)) + "x"
+    alertMessage = "SELL SIGNAL | Confidence: " + confidencePercent + "% | Trend: " + trendText + " | Vol: " + str.tostring(math.round(relativeVolume, 2)) + "x"
     alert(alertMessage, alert.freq_once_per_bar_close)
 
 // Alert conditions for TradingView alerts
@@ -525,61 +529,43 @@ alertcondition(liquiditySweepDown, title="Liquidity Sweep (Buy Setup)", message=
 alertcondition(liquiditySweepUp, title="Liquidity Sweep (Sell Setup)", message="BEARISH LIQUIDITY SWEEP")
 
 // ====================================================================================
-// SECTION 14: TABLE DASHBOARD (Info Panel)
+// SECTION 14: TABLE DASHBOARD (Compact Info Panel)
 // ====================================================================================
 
+var table dashTable = table.new(position.top_right, 2, 6, bgcolor=color.new(color.black, 60), border_color=color.gray, frame_color=color.gray)
+
 if barstate.islast
-    dashTable = table.new(position=position.top_right, columns=2, rows=10, bgcolor=color.new(color.black, 60), border_color=color.gray, frame_color=color.gray)
+    table.clear(dashTable, 0, 0, 1, 5)
     
     // Row 1: Trend Direction
-    table.cell(dashTable, 0, 0, "📊 TREND", text_color=color.white, bgcolor=color.new(color.gray, 50))
+    table.cell(dashTable, 0, 0, "TREND", text_color=color.white, bgcolor=color.new(color.gray, 50))
     trendColor = isBullTrend ? color.green : isBearTrend ? color.red : color.gray
     table.cell(dashTable, 1, 0, trendText, text_color=trendColor, bgcolor=color.new(color.gray, 80))
     
     // Row 2: Signal Strength
-    table.cell(dashTable, 0, 1, "💪 STRENGTH", text_color=color.white, bgcolor=color.new(color.gray, 50))
+    table.cell(dashTable, 0, 1, "SCORE", text_color=color.white, bgcolor=color.new(color.gray, 50))
     maxConf = math.max(buyScore, sellScore)
     confColor = maxConf > 75 ? color.green : maxConf > 60 ? color.orange : color.gray
     table.cell(dashTable, 1, 1, str.tostring(math.round(maxConf)) + "%", text_color=confColor)
     
     // Row 3: Volume Activity
-    table.cell(dashTable, 0, 2, "🔊 VOLUME", text_color=color.white, bgcolor=color.new(color.gray, 50))
-    volText = relativeVolume > 2.0 ? "SPIKE 🔥" : relativeVolume > 1.5 ? "HIGH" : relativeVolume > 1.0 ? "NORMAL" : "LOW"
+    table.cell(dashTable, 0, 2, "VOLUME", text_color=color.white, bgcolor=color.new(color.gray, 50))
+    volText = relativeVolume > 2.0 ? "SPIKE" : relativeVolume > 1.5 ? "HIGH" : relativeVolume > 1.0 ? "NORMAL" : "LOW"
     table.cell(dashTable, 1, 2, volText + " (" + str.tostring(math.round(relativeVolume, 2)) + "x)", text_color=color.white)
     
     // Row 4: Price Structure
-    table.cell(dashTable, 0, 3, "📈 STRUCTURE", text_color=color.white, bgcolor=color.new(color.gray, 50))
-    structText = (isHigherHigh and isHigherLow) ? "UP ↗️" : (isLowerHigh and isLowerLow) ? "DOWN ↘️" : "MIXED"
+    table.cell(dashTable, 0, 3, "STRUCTURE", text_color=color.white, bgcolor=color.new(color.gray, 50))
+    structText = (isHigherHigh and isHigherLow) ? "UP" : (isLowerHigh and isLowerLow) ? "DOWN" : "MIXED"
     table.cell(dashTable, 1, 3, structText, text_color=color.white)
     
-    // Row 5: Active Signals
-    table.cell(dashTable, 0, 4, "⚡ SIGNALS", text_color=color.white, bgcolor=color.new(color.gray, 50))
-    eventText = (bosUp ? "BRK↑ " : "") + (bosDown ? "BRK↓ " : "") + (chochUp ? "CHG↑" : "") + (chochDown ? "CHG↓" : "")
-    table.cell(dashTable, 1, 4, eventText != "" ? eventText : "NONE", text_color=color.white)
-    
-    // Row 6: Momentum
-    table.cell(dashTable, 0, 5, "🎯 MOMENTUM", text_color=color.white, bgcolor=color.new(color.gray, 50))
-    rsiColor = rsiValue > 70 ? color.red : rsiValue < 30 ? color.green : color.white
-    table.cell(dashTable, 1, 5, str.tostring(math.round(rsiValue)) + " (" + (isMomentumUp ? "↑" : isMomentumDown ? "↓" : "→") + ")", text_color=rsiColor)
-    
-    // Row 7: Buy Confidence
-    table.cell(dashTable, 0, 6, "🟢 BUY SCORE", text_color=color.white, bgcolor=color.new(color.gray, 50))
-    buyColor = buyScore >= minConfidence ? color.green : color.orange
-    table.cell(dashTable, 1, 6, str.tostring(int(buyScore)) + "/" + str.tostring(minConfidence), text_color=buyColor)
-    
-    // Row 8: Sell Confidence
-    table.cell(dashTable, 0, 7, "🔴 SELL SCORE", text_color=color.white, bgcolor=color.new(color.gray, 50))
-    sellColor = sellScore >= minConfidence ? color.red : color.orange
-    table.cell(dashTable, 1, 7, str.tostring(int(sellScore)) + "/" + str.tostring(minConfidence), text_color=sellColor)
-    
-    // Row 9: Active Zones
-    table.cell(dashTable, 0, 8, "🟥 ZONES", text_color=color.white, bgcolor=color.new(color.gray, 50))
+    // Row 5: Active Zones
+    table.cell(dashTable, 0, 4, "ZONES", text_color=color.white, bgcolor=color.new(color.gray, 50))
     zoneText = "Sell:" + str.tostring(array.size(supplyZones)) + " Buy:" + str.tostring(array.size(demandZones))
-    table.cell(dashTable, 1, 8, zoneText, text_color=color.white)
+    table.cell(dashTable, 1, 4, zoneText, text_color=color.white)
     
-    // Row 10: Price Volatility
-    table.cell(dashTable, 0, 9, "📏 VOLATILITY", text_color=color.white, bgcolor=color.new(color.gray, 50))
-    table.cell(dashTable, 1, 9, str.tostring(math.round(atrPercent * 100, 2)) + "%", text_color=color.white)
+    // Row 6: Price Volatility
+    table.cell(dashTable, 0, 5, "VOLATILITY", text_color=color.white, bgcolor=color.new(color.gray, 50))
+    table.cell(dashTable, 1, 5, str.tostring(math.round(atrPercent * 100, 2)) + "%", text_color=color.white)
 
 // ====================================================================================
 // End of Institutional Insight Indicator v2.0
