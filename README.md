@@ -1,86 +1,56 @@
-# Institutional Insight Indicator [Enhanced]
+# Institutional Insight Indicator [Enhanced] v2.0
 
-This Pine Script indicator combines volume, price action swings, RSI, and supply/demand zones to help traders identify potential market turning points and volume-driven signals.
+An open-source Pine Script v6 overlay that combines trend structure, relative volume, momentum, supply and demand zones, and price-action confluence into one chart-based indicator.
 
-> **Note**: This indicator is not publicly published on TradingView. To use it, **copy the script** from this repository into the TradingView Pine Editor and **save** it under your “My scripts”.
+The indicator is intended to help identify areas of interest and confirm market context. It does not predict price and should not be used as financial advice.
 
----
+## Features
 
-## How It Works
+- **Trend context:** 20, 50, and 200-period EMAs identify bullish, bearish, and neutral conditions.
+- **Volume and volatility:** Relative volume and ATR-based candle-size filters highlight potentially significant participation.
+- **Supply and demand zones:** Pivot-derived zones use ATR-proportional height, persist as single chart objects, and age out automatically.
+- **Market structure:** Identifies higher highs/lows, lower highs/lows, break of structure, and change-of-character conditions.
+- **Momentum:** Uses RSI level and momentum checks as part of the confluence score.
+- **Confluence scoring:** Combines trend, volume, zones, liquidity sweeps, institutional candles, structure, and RSI into separate buy and sell scores.
+- **Optional Fibonacci levels:** 38.2%, 50%, and 61.8% levels based on the latest completed swing range. They are off by default to keep the price scale clear.
+- **Compact display:** A six-row dashboard summarizes trend, score, volume, structure, active zones, and volatility. Zone boxes are updated in place rather than duplicated on every bar.
+- **Alerts:** Includes buy, sell, break-of-structure, and liquidity-sweep alert conditions.
 
-1. **Volume & Volatility**  
-   - Calculates average volume using a Simple Moving Average (SMA).  
-   - Uses market volatility (standard deviation) to create a dynamic multiplier, scaling the average volume threshold.
+## Default settings
 
-2. **Trend Detection**  
-   - Employs a second SMA (Trend SMA) on closing prices to determine the overall market trend.
+| Setting | Default |
+| --- | ---: |
+| Volume sensitivity | 1.8 |
+| Volume lookback | 20 bars |
+| Candle-size threshold | 0.7 ATR |
+| Trend EMAs | 20 / 50 / 200 bars |
+| Swing sensitivity | 5 bars |
+| Maximum zones | 8 per side |
+| Zone age limit | 500 bars |
+| RSI period | 14 bars |
+| Signal-confidence threshold | 65% |
+| Fibonacci levels | Off |
 
-3. **Swing High/Low Detection**  
-   - Identifies swing highs and lows based on whether the closing price rises above or falls below recent extremes (adjusted by a user-defined buffer).
+## Installation
 
-4. **Supply & Demand Zones**  
-   - Each new swing high spawns a **supply zone** (red box) from that pivot high down to the pivot’s close.  
-   - Each new swing low spawns a **demand zone** (green box) from that pivot’s close down to the pivot low.  
-   - Old zones are replaced when a new swing occurs.
+1. Open a TradingView chart and select **Pine Editor**.
+2. Copy the contents of [`script.pine`](script.pine) into a new script.
+3. Save the script and select **Add to chart**.
+4. Adjust the inputs to suit the instrument and timeframe you trade.
 
-5. **Fibonacci Levels**  
-   - Calculates standard Fibonacci retracement levels (38.2%, 50%, 61.8%) based on the **most recent** swing high and swing low.
+To create runtime alerts, select **Create alert** in TradingView and choose the relevant condition from this indicator. For the detailed buy/sell messages emitted by the script, choose **Any alert() function call**.
 
-6. **Buying & Selling Pressure**  
-   - **Buying Pressure**: Triggered if price is above the Trend SMA, forms a bullish bar with volume above the dynamic threshold, and RSI signals potential oversold conditions.  
-   - **Selling Pressure**: Triggered if price is below the Trend SMA, forms a bearish bar with volume above the dynamic threshold, and RSI signals potential overbought conditions.
+## Usage notes
 
----
+- Start with the defaults. The numeric inputs have bounded ranges so values remain sensible when adjusted.
+- Supply zones are red and demand zones are green. Their height is based on current ATR when the pivot is confirmed.
+- A higher confluence score is not a guarantee of a profitable trade. Confirm signals with your own analysis, risk controls, and market context.
+- Turn on Fibonacci levels or detailed chart scores only when needed; both can add visual density to a chart.
 
-## Parameters
+## Repository
 
-- **Volume Multiplier**  
-  Scales the calculated average volume threshold.
-- **Volume MA Length**  
-  Sets the SMA period for average volume.
-- **Swing Buffer**  
-  A percentage buffer used to confirm a swing high/low beyond typical noise.
-- **Trend SMA Length**  
-  The SMA period of the closing price used to identify the overall market trend.
-- **Supply/Demand Zone Length**  
-  Lookback period for detecting significant swing highs/lows.
-- **RSI Period**  
-  The number of bars used in the RSI calculation.
+Source code and issue tracking: [github.com/RuneDD/Institutional-Insight-Indicator](https://github.com/RuneDD/Institutional-Insight-Indicator)
 
----
+## License
 
-## Visual Elements
-
-- **Bar Colors**  
-  - Green (90% opacity) if buying pressure is detected.  
-  - Red (90% opacity) if selling pressure is detected.  
-- **Trend SMA**  
-  Plotted in purple with a line width of 2, clearly indicating the trend direction.
-- **Fibonacci Levels**  
-  Lines marking the 38.2%, 50%, and 61.8% retracement levels based on the most recent swing points.
-- **Supply & Demand Boxes**  
-  Boxes (red for supply, green for demand) that update when new swing highs or lows are detected.
-- **High Volume Background**  
-  A pale blue background indicates bars that exceed the dynamic volume threshold.
-
----
-
-## Alerts
-
-- **Buying Pressure Alert**  
-  Notifies you when the script detects a potential buying opportunity.
-- **Selling Pressure Alert**  
-  Notifies you when the script detects a potential selling opportunity.
-
----
-
-## Usage
-
-1. **Open TradingView Pine Editor**  
-   Navigate to [TradingView](https://www.tradingview.com/), open a chart, and click “Pine Editor” at the bottom.
-2. **Paste the Source Code**  
-   Copy the script from this repository into the editor.
-3. **Save & Add to Chart**  
-   Click “Save,” then “Add to Chart.” Your custom indicator will now appear in “My Scripts.”
-
-By combining volume analysis, RSI, supply/demand zones, and adaptive Fibonacci levels, the **Institutional Insight Indicator [Enhanced]** can help traders spot potential inflection points and overall market sentiment in real time.
+This project is licensed under the [Mozilla Public License 2.0](LICENSE).
