@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1 (December 2026)
 
 These fixes change which zones are shown, and can change scores and signals.
 

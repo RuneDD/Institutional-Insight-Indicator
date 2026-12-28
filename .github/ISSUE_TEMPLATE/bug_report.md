@@ -8,6 +8,7 @@ labels: bug
 
 **Where did it happen?**
 
+- Indicator version (first lines of the script):
 - Symbol and exchange:
 - Timeframe:
 - Date and time of the bar:
