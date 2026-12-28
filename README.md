@@ -5,7 +5,7 @@
 
 An open-source TradingView indicator that brings trend, volume, momentum, market
 structure, and supply and demand zones together in one chart overlay, with a
-score that shows how many of them agree.
+score that shows how strongly they agree.
 
 > For information and education only. This is not financial advice, and a high
 > score does not mean that a trade will be profitable. See the
@@ -29,7 +29,8 @@ score that shows how many of them agree.
 2. Replace the contents of the editor with those of [`script.pine`](script.pine).
 3. Save the script and select **Add to chart**.
 
-To update, repeat these steps with the latest version of the file.
+To update, repeat these steps with the latest version of the file. Alerts keep using
+the version they were created with, so create them again after an update.
 
 ## Reading the chart
 
