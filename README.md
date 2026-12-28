@@ -11,6 +11,8 @@ score that shows how many of them agree.
 > score does not mean that a trade will be profitable. See the
 > [disclaimer](#disclaimer).
 
+![The indicator on a 4-hour S&P 500 chart in TradingView, with trend lines, supply and demand zones, and the dashboard](docs/chart.webp)
+
 ## Contents
 
 - [Installation](#installation)
@@ -40,7 +42,7 @@ To update, repeat these steps with the latest version of the file.
 | Bright green or pink candles | Large candles that close near their high or low |
 | Faint green or red candles | Uptrend or downtrend |
 | Blue background | Volume above the threshold |
-| Short thick green or red line | Break of structure: a close beyond the last swing high or low, in the direction of the trend |
+| Thick, near-vertical green or red line | Break of structure: a close beyond the last swing high (green) or low (red), in the direction of the trend. The line starts at the opposite swing level. |
 
 The dashboard in the top-right corner shows:
 
