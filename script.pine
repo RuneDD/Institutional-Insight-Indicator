@@ -1,5 +1,5 @@
 // --------------------------------------------------------------------------------------------------
-// Institutional Insight Indicator [Enhanced] v2.0
+// Institutional Insight Indicator [Enhanced] v2.1
 // https://github.com/RuneDD/Institutional-Insight-Indicator
 //
 // Copyright 2023 RuneDD
@@ -17,7 +17,7 @@
 // financial advice, and it comes without warranty. See the README for details and limitations.
 // --------------------------------------------------------------------------------------------------
 //@version=6
-indicator(title="Institutional Insight Indicator [Enhanced] v2.0", shorttitle="III [E2]", overlay=true, max_boxes_count=500, max_lines_count=500)
+indicator(title="Institutional Insight Indicator [Enhanced] v2.1", shorttitle="III [E2]", overlay=true, max_boxes_count=500, max_lines_count=500)
 
 // ====================================================================================
 // SECTION 1: INPUT PARAMETERS
@@ -578,5 +578,5 @@ if barstate.islast
     table.cell(dashTable, 1, 5, str.tostring(math.round(atrPercent * 100, 2)) + "%", text_color=color.white)
 
 // ====================================================================================
-// End of Institutional Insight Indicator v2.0
+// End of Institutional Insight Indicator v2.1
 // ==================================================================================== 
