@@ -182,6 +182,8 @@ if not na(pivotLow)
 // Market structure patterns
 lastSwingHigh = array.size(swingHighs) >= 1 ? array.get(swingHighs, array.size(swingHighs) - 1).price : high
 lastSwingLow = array.size(swingLows) >= 1 ? array.get(swingLows, array.size(swingLows) - 1).price : low
+lastSwingHighBar = array.size(swingHighs) >= 1 ? array.get(swingHighs, array.size(swingHighs) - 1).barIndex : bar_index
+lastSwingLowBar = array.size(swingLows) >= 1 ? array.get(swingLows, array.size(swingLows) - 1).barIndex : bar_index
 prevSwingHigh = array.size(swingHighs) >= 2 ? array.get(swingHighs, array.size(swingHighs) - 2).price : high
 prevSwingLow = array.size(swingLows) >= 2 ? array.get(swingLows, array.size(swingLows) - 2).price : low
 
@@ -252,7 +254,11 @@ f_updateZones() =>
             array.remove(demandZones, demandIdx)
     
     // Add new zones from pivots. ATR keeps their height proportional to the instrument price.
-    if not na(pivotHigh) and array.size(supplyZones) < maxZones
+    if not na(pivotHigh)
+        // Zones are stored oldest first. Make room by removing the oldest one.
+        if array.size(supplyZones) >= maxZones
+            oldestZone = array.shift(supplyZones)
+            box.delete(oldestZone.boxId)
         zoneBuffer = atrVal * 0.5  // Zone height adapts to price volatility
         zoneTop = pivotHigh + zoneBuffer
         zoneBottom = pivotHigh - zoneBuffer
@@ -262,7 +268,11 @@ f_updateZones() =>
                                touchCount=1, isSupply=true, strength=1.0, boxId=zoneBox)
         array.push(supplyZones, newZone)
 
-    if not na(pivotLow) and array.size(demandZones) < maxZones
+    if not na(pivotLow)
+        // Zones are stored oldest first. Make room by removing the oldest one.
+        if array.size(demandZones) >= maxZones
+            oldestZone = array.shift(demandZones)
+            box.delete(oldestZone.boxId)
         zoneBuffer = atrVal * 0.5  // Zone height adapts to price volatility
         zoneTop = pivotLow + zoneBuffer
         zoneBottom = pivotLow - zoneBuffer
@@ -291,21 +301,25 @@ f_updateZones() =>
 
 f_updateZones()
 
-// Zone proximity detection
+// Zone proximity detection. If zones overlap, the strongest one that contains the close counts.
 inSupplyZone = false
+supplyStrength = 0.0
 inDemandZone = false
+demandStrength = 0.0
 
 if array.size(supplyZones) > 0
     for i = 0 to (array.size(supplyZones) - 1)
         zone = array.get(supplyZones, i)
         if (close >= zone.bottomPrice and close <= zone.topPrice)
             inSupplyZone := true
+            supplyStrength := math.max(supplyStrength, zone.strength)
 
 if array.size(demandZones) > 0
     for i = 0 to (array.size(demandZones) - 1)
         zone = array.get(demandZones, i)
         if (close >= zone.bottomPrice and close <= zone.topPrice)
             inDemandZone := true
+            demandStrength := math.max(demandStrength, zone.strength)
 
 // ====================================================================================
 // SECTION 10: FIBONACCI SWING CALCULATION
@@ -351,9 +365,8 @@ f_calculateBuyScore() =>
         score += 8
     
     // Demand Zone (max +20)
-    if inDemandZone and array.size(demandZones) > 0
-        zone = array.get(demandZones, 0)
-        score += math.min(20, int(zone.strength * 20))
+    if inDemandZone
+        score += math.min(20, int(demandStrength * 20))
     
     // Liquidity Sweep (max +15)
     if liquiditySweepDown
@@ -395,9 +408,8 @@ f_calculateSellScore() =>
         score += 8
     
     // Supply Zone (max +20)
-    if inSupplyZone and array.size(supplyZones) > 0
-        zone = array.get(supplyZones, 0)
-        score += math.min(20, int(zone.strength * 20))
+    if inSupplyZone
+        score += math.min(20, int(supplyStrength * 20))
     
     // Liquidity Sweep (max +15)
     if liquiditySweepUp
@@ -477,11 +489,11 @@ else if isBearTrend
 
 barcolor(candleColor)
 
-// 12.5 Structure Markers
+// 12.5 Structure Markers: a horizontal line from the broken swing level to the bar that broke it
 if bosUp
-    line.new(x1=bar_index[1], y1=lastSwingLow, x2=bar_index, y2=close, color=color.new(color.green, 50), width=3)
+    line.new(x1=lastSwingHighBar, y1=lastSwingHigh, x2=bar_index, y2=lastSwingHigh, color=color.green, width=2)
 if bosDown
-    line.new(x1=bar_index[1], y1=lastSwingHigh, x2=bar_index, y2=close, color=color.new(color.red, 50), width=3)
+    line.new(x1=lastSwingLowBar, y1=lastSwingLow, x2=bar_index, y2=lastSwingLow, color=color.red, width=2)
 
 // 12.6 Volume Background
 bgcolor(isHighVolume ? color.new(color.blue, 90) : na)
@@ -530,20 +542,20 @@ alertcondition(liquiditySweepUp, title="Liquidity Sweep (Sell Setup)", message="
 // SECTION 14: TABLE DASHBOARD (Compact Info Panel)
 // ====================================================================================
 
-var table dashTable = table.new(position.top_right, 2, 6, bgcolor=color.new(color.black, 60), border_color=color.gray, frame_color=color.gray)
+var table dashTable = table.new(position.top_right, 2, 6, bgcolor=color.new(color.black, 20), border_color=color.gray, frame_color=color.gray)
 
 if barstate.islast
     table.clear(dashTable, 0, 0, 1, 5)
     
     // Row 1: Trend Direction
     table.cell(dashTable, 0, 0, "TREND", text_color=color.white, bgcolor=color.new(color.gray, 50))
-    trendColor = isBullTrend ? color.green : isBearTrend ? color.red : color.gray
-    table.cell(dashTable, 1, 0, trendText, text_color=trendColor, bgcolor=color.new(color.gray, 80))
+    trendColor = isBullTrend ? color.lime : isBearTrend ? color.red : color.white
+    table.cell(dashTable, 1, 0, trendText, text_color=trendColor)
     
     // Row 2: Signal Strength
     table.cell(dashTable, 0, 1, "SCORE", text_color=color.white, bgcolor=color.new(color.gray, 50))
     maxConf = math.max(buyScore, sellScore)
-    confColor = maxConf > 75 ? color.green : maxConf > 60 ? color.orange : color.gray
+    confColor = maxConf > 75 ? color.lime : maxConf > 60 ? color.orange : color.white
     table.cell(dashTable, 1, 1, str.tostring(math.round(maxConf)) + "%", text_color=confColor)
     
     // Row 3: Volume Activity

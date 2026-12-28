@@ -11,6 +11,8 @@ score that shows how many of them agree.
 > score does not mean that a trade will be profitable. See the
 > [disclaimer](#disclaimer).
 
+![The indicator on a 1-hour S&P 500 chart in TradingView, with trend lines, supply and demand zones, and the dashboard](docs/chart.webp)
+
 ## Contents
 
 - [Installation](#installation)
@@ -37,10 +39,10 @@ To update, repeat these steps with the latest version of the file.
 | Red boxes | Supply zones, around recent swing highs |
 | Green boxes | Demand zones, around recent swing lows |
 | Darker boxes | Zones that price has returned to |
-| Bright green or pink candles | Large candles that close near their high or low |
+| Bright green or purple candles | Large candles that close near their high or low |
 | Faint green or red candles | Uptrend or downtrend |
 | Blue background | Volume above the threshold |
-| Short thick green or red line | Break of structure: a close beyond the last swing high or low, in the direction of the trend |
+| Horizontal green or red line | Break of structure: a close beyond the last swing high (green) or low (red), in the direction of the trend. The line runs from that swing to the bar that broke it. |
 
 The dashboard in the top-right corner shows:
 
@@ -63,7 +65,7 @@ Each bar gets a buy score and a sell score. The sell score mirrors the buy score
 | Component | Points |
 | --- | ---: |
 | Trend in the same direction (10 if only the swing structure agrees) | 20 |
-| Close inside a demand zone (buy) or supply zone (sell) | up to 20 |
+| Close inside a demand zone (buy) or supply zone (sell), depending on the strength of that zone | up to 20 |
 | Break of structure | 20 |
 | Volume above the threshold (8 if only above 1.2 times the average) | 15 |
 | Liquidity sweep: price passes the last swing level but closes back inside | 15 |
@@ -120,8 +122,8 @@ more than 3.6% above average.
   tell who is trading.
 - Swing highs and lows are confirmed only after the swing sensitivity has passed (5
   bars by default). Zones are drawn back to the swing, but were not visible then.
-- Once the maximum number of zones on a side is reached, no new zones are added
-  there until an old one reaches its age limit.
+- Only the most recent zones are kept. Once the maximum number on a side is reached,
+  each new zone replaces the oldest one.
 - Results depend on the volume data that TradingView provides for the symbol.
 - This repository contains no backtest and makes no claims about performance.
 
