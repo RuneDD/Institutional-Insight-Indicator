@@ -2,10 +2,16 @@
 
 ## Unreleased
 
+These fixes change which zones are shown, and can change scores and signals.
+
+- Fixed new zones not appearing once the maximum number was reached. The oldest zone
+  now makes room for the newest.
+- Fixed the score using the strength of the oldest zone. It now uses the zone that
+  contains the closing price, or the strongest one if zones overlap.
 - Rewrote the documentation, including how the score is calculated and the known
   limitations.
 - Corrected the license notice in the script and README to Apache 2.0, matching the
-  `LICENSE` file. The behavior of the script is unchanged.
+  `LICENSE` file.
 
 ## 2.0 (December 2026)
 

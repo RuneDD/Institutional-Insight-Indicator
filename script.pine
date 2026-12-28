@@ -252,7 +252,11 @@ f_updateZones() =>
             array.remove(demandZones, demandIdx)
     
     // Add new zones from pivots. ATR keeps their height proportional to the instrument price.
-    if not na(pivotHigh) and array.size(supplyZones) < maxZones
+    if not na(pivotHigh)
+        // Zones are stored oldest first. Make room by removing the oldest one.
+        if array.size(supplyZones) >= maxZones
+            oldestZone = array.shift(supplyZones)
+            box.delete(oldestZone.boxId)
         zoneBuffer = atrVal * 0.5  // Zone height adapts to price volatility
         zoneTop = pivotHigh + zoneBuffer
         zoneBottom = pivotHigh - zoneBuffer
@@ -262,7 +266,11 @@ f_updateZones() =>
                                touchCount=1, isSupply=true, strength=1.0, boxId=zoneBox)
         array.push(supplyZones, newZone)
 
-    if not na(pivotLow) and array.size(demandZones) < maxZones
+    if not na(pivotLow)
+        // Zones are stored oldest first. Make room by removing the oldest one.
+        if array.size(demandZones) >= maxZones
+            oldestZone = array.shift(demandZones)
+            box.delete(oldestZone.boxId)
         zoneBuffer = atrVal * 0.5  // Zone height adapts to price volatility
         zoneTop = pivotLow + zoneBuffer
         zoneBottom = pivotLow - zoneBuffer
@@ -291,21 +299,25 @@ f_updateZones() =>
 
 f_updateZones()
 
-// Zone proximity detection
+// Zone proximity detection. If zones overlap, the strongest one that contains the close counts.
 inSupplyZone = false
+supplyStrength = 0.0
 inDemandZone = false
+demandStrength = 0.0
 
 if array.size(supplyZones) > 0
     for i = 0 to (array.size(supplyZones) - 1)
         zone = array.get(supplyZones, i)
         if (close >= zone.bottomPrice and close <= zone.topPrice)
             inSupplyZone := true
+            supplyStrength := math.max(supplyStrength, zone.strength)
 
 if array.size(demandZones) > 0
     for i = 0 to (array.size(demandZones) - 1)
         zone = array.get(demandZones, i)
         if (close >= zone.bottomPrice and close <= zone.topPrice)
             inDemandZone := true
+            demandStrength := math.max(demandStrength, zone.strength)
 
 // ====================================================================================
 // SECTION 10: FIBONACCI SWING CALCULATION
@@ -351,9 +363,8 @@ f_calculateBuyScore() =>
         score += 8
     
     // Demand Zone (max +20)
-    if inDemandZone and array.size(demandZones) > 0
-        zone = array.get(demandZones, 0)
-        score += math.min(20, int(zone.strength * 20))
+    if inDemandZone
+        score += math.min(20, int(demandStrength * 20))
     
     // Liquidity Sweep (max +15)
     if liquiditySweepDown
@@ -395,9 +406,8 @@ f_calculateSellScore() =>
         score += 8
     
     // Supply Zone (max +20)
-    if inSupplyZone and array.size(supplyZones) > 0
-        zone = array.get(supplyZones, 0)
-        score += math.min(20, int(zone.strength * 20))
+    if inSupplyZone
+        score += math.min(20, int(supplyStrength * 20))
     
     // Liquidity Sweep (max +15)
     if liquiditySweepUp
