@@ -11,7 +11,7 @@ score that shows how many of them agree.
 > score does not mean that a trade will be profitable. See the
 > [disclaimer](#disclaimer).
 
-![The indicator on a 4-hour S&P 500 chart in TradingView, with trend lines, supply and demand zones, and the dashboard](docs/chart.webp)
+![The indicator on a 1-hour S&P 500 chart in TradingView, with trend lines, supply and demand zones, and the dashboard](docs/chart.webp)
 
 ## Contents
 
@@ -39,7 +39,7 @@ To update, repeat these steps with the latest version of the file.
 | Red boxes | Supply zones, around recent swing highs |
 | Green boxes | Demand zones, around recent swing lows |
 | Darker boxes | Zones that price has returned to |
-| Bright green or pink candles | Large candles that close near their high or low |
+| Bright green or purple candles | Large candles that close near their high or low |
 | Faint green or red candles | Uptrend or downtrend |
 | Blue background | Volume above the threshold |
 | Thick, near-vertical green or red line | Break of structure: a close beyond the last swing high (green) or low (red), in the direction of the trend. The line starts at the opposite swing level. |
