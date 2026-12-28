@@ -1,23 +1,21 @@
 // --------------------------------------------------------------------------------------------------
 // Institutional Insight Indicator [Enhanced] v2.0
-// Professional-Grade Smart Money & Institutional Order Flow Detection
-// This source code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
-// © RuneDD | Refactored with advanced market microstructure analysis
+// https://github.com/RuneDD/Institutional-Insight-Indicator
 //
-// WHAT THIS DOES (Simple Explanation):
-// • Detects when BIG MONEY/INSTITUTIONS are buying or selling (not retail traders)
-// • Shows SUPPLY ZONES (red boxes = sell pressure) and DEMAND ZONES (green boxes = buy support)
-// • Analyzes price TRENDS using 3 colored lines: Blue (fast), Orange (medium), Red (slow)
-// • Watches for BIG VOLUME SPIKES and unusual candle patterns
-// • Generates BUY/SELL SIGNALS with a confidence score (0-100%)
-// • Displays everything in an easy dashboard on the top-right of your chart
+// Copyright 2023 RuneDD
+// SPDX-License-Identifier: Apache-2.0
 //
-// HOW TO USE:
-// 1. Look at the 3 trend lines - if stacked UP = bullish, DOWN = bearish
-// 2. Green boxes = buyer support (good place to buy), Red boxes = seller resistance (good place to sell)
-// 3. Look for SIGNALS in the table - green/red boxes appear when conditions align
-// 4. Adjust sensitivity with inputs if indicator is too sensitive or not sensitive enough
+// Combines trend, volume, momentum, market structure, and supply and demand zones in one overlay.
 //
+// On the chart:
+// - Blue, orange, and red lines: short, medium, and long-term trend (EMAs)
+// - Red boxes: supply zones. Green boxes: demand zones.
+// - Table: trend, score, volume, structure, zones, and volatility
+//
+// The score is a weighted count of agreeing conditions, not a probability. The script only sees price
+// and volume; it cannot tell who is trading. For information and education only: this is not
+// financial advice, and it comes without warranty. See the README for details and limitations.
+// --------------------------------------------------------------------------------------------------
 //@version=6
 indicator(title="Institutional Insight Indicator [Enhanced] v2.0", shorttitle="III [E2]", overlay=true, max_boxes_count=500, max_lines_count=500)
 

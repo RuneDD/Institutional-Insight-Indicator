@@ -1,56 +1,148 @@
-# Institutional Insight Indicator [Enhanced] v2.0
+# Institutional Insight Indicator
 
-An open-source Pine Script v6 overlay that combines trend structure, relative volume, momentum, supply and demand zones, and price-action confluence into one chart-based indicator.
+[![TradingView: Pine Script v6](https://img.shields.io/badge/TradingView-Pine%20Script%20v6-2962FF.svg)](script.pine)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-The indicator is intended to help identify areas of interest and confirm market context. It does not predict price and should not be used as financial advice.
+An open-source TradingView indicator that brings trend, volume, momentum, market
+structure, and supply and demand zones together in one chart overlay, with a
+score that shows how many of them agree.
 
-## Features
+> For information and education only. This is not financial advice, and a high
+> score does not mean that a trade will be profitable. See the
+> [disclaimer](#disclaimer).
 
-- **Trend context:** 20, 50, and 200-period EMAs identify bullish, bearish, and neutral conditions.
-- **Volume and volatility:** Relative volume and ATR-based candle-size filters highlight potentially significant participation.
-- **Supply and demand zones:** Pivot-derived zones use ATR-proportional height, persist as single chart objects, and age out automatically.
-- **Market structure:** Identifies higher highs/lows, lower highs/lows, break of structure, and change-of-character conditions.
-- **Momentum:** Uses RSI level and momentum checks as part of the confluence score.
-- **Confluence scoring:** Combines trend, volume, zones, liquidity sweeps, institutional candles, structure, and RSI into separate buy and sell scores.
-- **Optional Fibonacci levels:** 38.2%, 50%, and 61.8% levels based on the latest completed swing range. They are off by default to keep the price scale clear.
-- **Compact display:** A six-row dashboard summarizes trend, score, volume, structure, active zones, and volatility. Zone boxes are updated in place rather than duplicated on every bar.
-- **Alerts:** Includes buy, sell, break-of-structure, and liquidity-sweep alert conditions.
+## Contents
 
-## Default settings
-
-| Setting | Default |
-| --- | ---: |
-| Volume sensitivity | 1.8 |
-| Volume lookback | 20 bars |
-| Candle-size threshold | 0.7 ATR |
-| Trend EMAs | 20 / 50 / 200 bars |
-| Swing sensitivity | 5 bars |
-| Maximum zones | 8 per side |
-| Zone age limit | 500 bars |
-| RSI period | 14 bars |
-| Signal-confidence threshold | 65% |
-| Fibonacci levels | Off |
+- [Installation](#installation)
+- [Reading the chart](#reading-the-chart)
+- [How the score works](#how-the-score-works)
+- [Alerts](#alerts)
+- [Settings](#settings)
+- [Limitations](#limitations)
 
 ## Installation
 
-1. Open a TradingView chart and select **Pine Editor**.
-2. Copy the contents of [`script.pine`](script.pine) into a new script.
+1. Open a chart on [TradingView](https://www.tradingview.com/chart/) and open the
+   **Pine Editor**.
+2. Replace the contents of the editor with those of [`script.pine`](script.pine).
 3. Save the script and select **Add to chart**.
-4. Adjust the inputs to suit the instrument and timeframe you trade.
 
-To create runtime alerts, select **Create alert** in TradingView and choose the relevant condition from this indicator. For the detailed buy/sell messages emitted by the script, choose **Any alert() function call**.
+To update, repeat these steps with the latest version of the file.
 
-## Usage notes
+## Reading the chart
 
-- Start with the defaults. The numeric inputs have bounded ranges so values remain sensible when adjusted.
-- Supply zones are red and demand zones are green. Their height is based on current ATR when the pivot is confirmed.
-- A higher confluence score is not a guarantee of a profitable trade. Confirm signals with your own analysis, risk controls, and market context.
-- Turn on Fibonacci levels or detailed chart scores only when needed; both can add visual density to a chart.
+| On the chart | Meaning |
+| --- | --- |
+| Blue, orange, and red lines | 20, 50, and 200-bar exponential moving averages (EMAs) |
+| Red boxes | Supply zones, around recent swing highs |
+| Green boxes | Demand zones, around recent swing lows |
+| Darker boxes | Zones that price has returned to |
+| Bright green or pink candles | Large candles that close near their high or low |
+| Faint green or red candles | Uptrend or downtrend |
+| Blue background | Volume above the threshold |
+| Short thick green or red line | Break of structure: a close beyond the last swing high or low, in the direction of the trend |
 
-## Repository
+The dashboard in the top-right corner shows:
 
-Source code and issue tracking: [github.com/RuneDD/Institutional-Insight-Indicator](https://github.com/RuneDD/Institutional-Insight-Indicator)
+| Row | Value |
+| --- | --- |
+| Trend | `UP`, `DOWN`, or `FLAT` |
+| Score | The higher of the buy and sell scores |
+| Volume | `LOW`, `NORMAL`, `HIGH`, or `SPIKE`, relative to the average |
+| Structure | `UP` for higher highs and lows, `DOWN` for lower highs and lows, otherwise `MIXED` |
+| Zones | Number of active supply (`Sell`) and demand (`Buy`) zones |
+| Volatility | 14-bar average true range (ATR) as a percentage of the price |
+
+The trend is up when the three EMAs are stacked upwards and price closes above
+the fastest one. It is down in the opposite case, and flat otherwise.
+
+## How the score works
+
+Each bar gets a buy score and a sell score. The sell score mirrors the buy score.
+
+| Component | Points |
+| --- | ---: |
+| Trend in the same direction (10 if only the swing structure agrees) | 20 |
+| Close inside a demand zone (buy) or supply zone (sell) | up to 20 |
+| Break of structure | 20 |
+| Volume above the threshold (8 if only above 1.2 times the average) | 15 |
+| Liquidity sweep: price passes the last swing level but closes back inside | 15 |
+| Large candle closing near its high (buy) or low (sell) | 10 |
+| RSI leaves oversold (buy) or overbought (sell) territory (5 if momentum only points the same way) | 10 |
+
+The total is multiplied by 0.7 if the candle body is smaller than the candle size
+threshold, and is shown as 100% at most.
+
+A **buy signal** needs a buy score at or above the confidence threshold (65 by
+default) *and* an uptrend. A **sell signal** needs the same for the sell score and
+a downtrend. The percentage is a weighted count of agreeing conditions, not a probability.
+
+## Alerts
+
+Select **Create alert** in TradingView, choose this indicator, and pick a condition:
+
+- Buy or sell signal
+- Break of structure, up or down
+- Liquidity sweep, buy or sell setup
+- **Any alert() function call**, for buy and sell signals with the score, trend,
+  and relative volume in the message, sent when the bar closes
+
+For the first three, choose **Once per bar close**. A condition can still change
+while a bar is forming.
+
+## Settings
+
+| Setting | Default | Range |
+| --- | ---: | ---: |
+| Volume sensitivity | 1.8 | 0.5–5 |
+| Volume lookback | 20 bars | 10–100 |
+| Candle size threshold | 0.7 × ATR | 0.3–2 |
+| Short, medium, and long-term trend | 20 / 50 / 200 bars | 2–100 / 5–250 / 20–500 |
+| Swing sensitivity | 5 bars | 2–20 |
+| Maximum number of zones | 8 per side | 2–20 |
+| Zone strength level | 2 touches | 1–5 |
+| Zone age limit | 500 bars | 100–2000 |
+| Momentum (RSI) period | 14 bars | 2–100 |
+| Overbought / oversold level | 70 / 30 | 50–95 / 5–50 |
+| Signal confidence threshold | 65% | 40–95 |
+| Show Fibonacci levels (38.2%, 50%, 61.8%) | Off | |
+| Show detailed scores on chart | Off | |
+| Show supply and demand zones | On | |
+
+The volume threshold is `average volume × (1 + ATR as a fraction of price ×
+sensitivity)`. If the ATR is 2% of the price, the default setting marks any volume
+more than 3.6% above average.
+
+## Limitations
+
+- The indicator only sees price and volume. "Institutional" refers to candle and
+  volume patterns that are often associated with large orders. The script cannot
+  tell who is trading.
+- Swing highs and lows are confirmed only after the swing sensitivity has passed (5
+  bars by default). Zones are drawn back to the swing, but were not visible then.
+- Once the maximum number of zones on a side is reached, no new zones are added
+  there until an old one reaches its age limit.
+- Results depend on the volume data that TradingView provides for the symbol.
+- This repository contains no backtest and makes no claims about performance.
+
+## Contributing
+
+Bug reports and improvements are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## Disclaimer
+
+This indicator is provided free of charge, as is, and without warranty of any
+kind. It is not financial, investment, or trading advice, and not a recommendation
+to buy or sell anything. Trading involves risk, and you can lose money. You are
+solely responsible for your own decisions.
+
+To the maximum extent permitted by applicable law, the author and contributors are
+not liable for any loss or damage arising from its use. Sections 7 and 8 of the
+[license](LICENSE) set out the full terms; this summary does not replace them.
+
+This project is not affiliated with or endorsed by TradingView.
 
 ## License
 
-This project is licensed under the [Mozilla Public License 2.0](LICENSE).
+Copyright 2023 RuneDD. Licensed under the [Apache License 2.0](LICENSE).
