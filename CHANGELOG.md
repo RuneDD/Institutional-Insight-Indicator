@@ -8,6 +8,8 @@ These fixes change which zones are shown, and can change scores and signals.
   now makes room for the newest.
 - Fixed the score using the strength of the oldest zone. It now uses the zone that
   contains the closing price, or the strongest one if zones overlap.
+- Break-of-structure lines are now horizontal, at the level that was broken.
+- Improved the contrast of the dashboard.
 - Rewrote the documentation, including how the score is calculated and the known
   limitations.
 - Corrected the license notice in the script and README to Apache 2.0, matching the

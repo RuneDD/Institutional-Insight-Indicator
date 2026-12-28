@@ -42,7 +42,7 @@ To update, repeat these steps with the latest version of the file.
 | Bright green or purple candles | Large candles that close near their high or low |
 | Faint green or red candles | Uptrend or downtrend |
 | Blue background | Volume above the threshold |
-| Thick, near-vertical green or red line | Break of structure: a close beyond the last swing high (green) or low (red), in the direction of the trend. The line starts at the opposite swing level. |
+| Horizontal green or red line | Break of structure: a close beyond the last swing high (green) or low (red), in the direction of the trend. The line runs from that swing to the bar that broke it. |
 
 The dashboard in the top-right corner shows:
 
